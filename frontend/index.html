@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>超市场景视觉问答系统</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+    .panel {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      font-size: 24px;
+      margin: 0 0 20px 0;
+      color: #333;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 15px 0;
+      color: #555;
+      border-bottom: 2px solid #4CAF50;
+      padding-bottom: 5px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    label {
+      font-size: 14px;
+      color: #666;
+    }
+    select, input[type="range"], input[type="file"], button {
+      font-size: 14px;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover:not(:disabled) {
+      background: #45a049;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    button.danger {
+      background: #f44336;
+    }
+    button.danger:hover:not(:disabled) {
+      background: #da190b;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #f0f0f0;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #999;
+    }
+    .dot.active {
+      background: #2ecc71;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .box {
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 12px;
+      min-height: 100px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      background: #fafafa;
+      overflow-y: auto;
+      max-height: 300px;
+      line-height: 1.6;
+    }
+    .box.small {
+      max-height: 150px;
+    }
+    .conversation-item {
+      margin-bottom: 10px;
+      padding: 8px;
+      border-radius: 4px;
+    }
+    .conversation-item.question {
+      background: #e3f2fd;
+      border-left: 3px solid #2196F3;
+    }
+    .conversation-item.answer {
+      background: #f1f8e9;
+      border-left: 3px solid #8BC34A;
+      margin-left: 20px;
+    }
+    .upload-area {
+      border: 2px dashed #ddd;
+      border-radius: 6px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.3s;
+    }
+    .upload-area:hover {
+      border-color: #4CAF50;
+    }
+    .upload-area.dragover {
+      border-color: #4CAF50;
+      background: #f1f8e9;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background: #f0f0f0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #4CAF50;
+      width: 0%;
+      transition: width 0.3s;
+    }
+    .settings-group {
+      margin-bottom: 20px;
+    }
+    .settings-group label {
+      display: block;
+      margin-bottom: 5px;
+    }
+    .settings-group input[type="range"] {
+      width: 100%;
+    }
+    .range-value {
+      display: inline-block;
+      margin-left: 10px;
+      font-weight: bold;
+      color: #4CAF50;
+    }
+    .log {
+      font-size: 12px;
+      background: #111;
+      color: #0f0;
+      padding: 10px;
+      border-radius: 4px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+    }
+    .detection-result-image {
+      width: 100%;
+      max-width: 640px;
+      margin: 10px 0;
+      border: 2px solid #4CAF50;
+      border-radius: 6px;
+      display: none;
+    }
+    .detection-result-image.active {
+      display: block;
+    }
+    .ocr-results {
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .ocr-item {
+      padding: 5px;
+      margin: 5px 0;
+      background: white;
+      border-left: 3px solid #4CAF50;
+      font-size: 13px;
+    }
+    .yolo-item {
+      padding: 5px;
+      margin: 5px 0;
+      background: white;
+      border-left: 3px solid #2196F3;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🛒 超市场景视觉问答系统</h1>
+  
+  <div class="container">
+    <!-- 左侧面板：语音交互和问答 -->
+    <div class="panel">
+      <h2>🎤 语音交互模块</h2>
+      
+      <div class="row">
+        <span class="status">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">空闲</span>
+        </span>
+        <button id="startBtn">开始录音 (Ctrl+S)</button>
+        <button id="stopBtn" disabled>停止录音 (Ctrl+X)</button>
+        <button id="clearBtn">清空历史</button>
+      </div>
+      
+      <div class="row">
+        <label>
+          语言:
+          <select id="langSelect">
+            <option value="zh-CN" selected>中文</option>
+            <option value="en-US">English</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="speakBackCheckbox" checked />
+          语音回复
+        </label>
+      </div>
+      
+      <div class="area-title">📝 问答历史</div>
+      <div id="conversationBox" class="box"></div>
+      
+      <div class="area-title">🔊 临时识别结果</div>
+      <div id="interimBox" class="box small"></div>
+    </div>
+    
+    <!-- 右侧面板：媒体上传和状态 -->
+    <div class="panel">
+      <h2>📷 媒体上传模块</h2>
+      
+      <div class="upload-area" id="uploadArea">
+        <p>点击或拖拽图片到此处上传</p>
+        <input type="file" id="imageInput" accept="image/*" style="display: none;" />
+      </div>
+      
+      <div class="progress-bar" id="uploadProgress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      
+      <div class="area-title">📊 状态显示模块</div>
+      <div class="row">
+        <span class="status">
+          <span id="detectionStatusDot" class="dot"></span>
+          <span id="detectionStatusText">检测已停止</span>
+        </span>
+        <button id="startDetectionBtn">启动实时检测</button>
+        <button id="stopDetectionBtn" disabled>停止检测</button>
+      </div>
+      
+      <div class="row">
+        <span class="status">
+          <span id="networkStatusDot" class="dot"></span>
+          <span id="networkStatusText">检查中...</span>
+        </span>
+      </div>
+      
+      <div class="area-title">🔍 原始检测结果</div>
+      <img id="detectionResultImage" class="detection-result-image" alt="检测结果图" />
+      <div id="ocrResultsBox" class="ocr-results" style="display: none;">
+        <div style="font-weight: bold; margin-bottom: 10px;">OCR识别结果：</div>
+        <div id="ocrResultsList"></div>
+      </div>
+      <div id="yoloResultsBox" class="ocr-results" style="display: none; margin-top: 10px;">
+        <div style="font-weight: bold; margin-bottom: 10px;">YOLO检测结果：</div>
+        <div id="yoloResultsList"></div>
+      </div>
+      
+      <h2>⚙️ 基础设置模块</h2>
+      
+      <div class="settings-group">
+        <label>
+          YOLO模型:
+          <select id="yoloModelSelect">
+            <option value="yolov8s">YOLOv8s</option>
+            <option value="yolo11n">YOLOv11n</option>
+            <option value="best">Best (自定义)</option>
+          </select>
+        </label>
+      </div>
+      
+      <div class="settings-group">
+        <label>
+          置信度阈值 (conf):
+          <input type="range" id="confSlider" min="0.1" max="0.9" step="0.05" value="0.25" />
+          <span class="range-value" id="confValue">0.25</span>
+        </label>
+      </div>
+      
+      <div class="settings-group">
+        <label>
+          IOU阈值 (iou):
+          <input type="range" id="iouSlider" min="0.1" max="0.9" step="0.05" value="0.45" />
+          <span class="range-value" id="iouValue">0.45</span>
+        </label>
+      </div>
+      
+      <div class="settings-group">
+        <label>
+          语音语速:
+          <input type="range" id="voiceSpeedSlider" min="0.5" max="2.0" step="0.1" value="1.0" />
+          <span class="range-value" id="voiceSpeedValue">1.0x</span>
+        </label>
+      </div>
+      
+      <div class="area-title">📋 系统日志</div>
+      <div id="logBox" class="log"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========== 配置 ==========
+    const API_BASE_URL = 'http://localhost:5000/api';
+    
+    // ========== DOM 元素 ==========
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const langSelect = document.getElementById('langSelect');
+    const speakBackCheckbox = document.getElementById('speakBackCheckbox');
+    const interimBox = document.getElementById('interimBox');
+    const conversationBox = document.getElementById('conversationBox');
+    const uploadArea = document.getElementById('uploadArea');
+    const imageInput = document.getElementById('imageInput');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const progressFill = document.getElementById('progressFill');
+    const detectionStatusDot = document.getElementById('detectionStatusDot');
+    const detectionStatusText = document.getElementById('detectionStatusText');
+    const startDetectionBtn = document.getElementById('startDetectionBtn');
+    const stopDetectionBtn = document.getElementById('stopDetectionBtn');
+    const networkStatusDot = document.getElementById('networkStatusDot');
+    const networkStatusText = document.getElementById('networkStatusText');
+    const yoloModelSelect = document.getElementById('yoloModelSelect');
+    const voiceSpeedSlider = document.getElementById('voiceSpeedSlider');
+    const voiceSpeedValue = document.getElementById('voiceSpeedValue');
+    const confSlider = document.getElementById('confSlider');
+    const confValue = document.getElementById('confValue');
+    const iouSlider = document.getElementById('iouSlider');
+    const iouValue = document.getElementById('iouValue');
+    const logBox = document.getElementById('logBox');
+    const detectionResultImage = document.getElementById('detectionResultImage');
+    const ocrResultsBox = document.getElementById('ocrResultsBox');
+    const ocrResultsList = document.getElementById('ocrResultsList');
+    const yoloResultsBox = document.getElementById('yoloResultsBox');
+    const yoloResultsList = document.getElementById('yoloResultsList');
+    
+    // ========== 全局状态 ==========
+    let recognition = null;
+    let isListening = false;
+    let realtimeDetectionRunning = false;
+    let detectionInterval = null;
+    let isSpeaking = false; // 标记是否正在语音播报
+    
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    // ========== 工具函数 ==========
+    function log(message) {
+      const time = new Date().toLocaleTimeString();
+      logBox.textContent += `[${time}] ${message}\n`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+    
+    function setStatus(text, active) {
+      statusText.textContent = text;
+      if (active) {
+        statusDot.classList.add('active');
+      } else {
+        statusDot.classList.remove('active');
+      }
+    }
+    
+    // ========== 语音识别 ==========
+    if (!SpeechRecognition) {
+      log('错误: 浏览器不支持 Web Speech API，请使用 Chrome 浏览器');
+      startBtn.disabled = true;
+      setStatus('不支持', false);
+    } else {
+      setStatus('空闲', false);
+      log('Web Speech API 可用');
+    }
+    
+    function createRecognition() {
+      const r = new SpeechRecognition();
+      r.lang = langSelect.value;
+      r.interimResults = true;
+      r.continuous = true;
+      
+      r.onstart = () => {
+        log('语音识别已启动');
+        setStatus('正在监听', true);
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        isListening = true;
+      };
+      
+      r.onresult = (event) => {
+        // 如果正在语音播报，忽略识别结果
+        if (isSpeaking) {
+          return;
+        }
+        
+        let interimText = '';
+        let finalSegments = [];
+        
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const text = res[0].transcript.trim();
+          if (res.isFinal) {
+            finalSegments.push(text);
+          } else {
+            interimText += text + ' ';
+          }
+        }
+        
+        interimBox.textContent = interimText;
+        
+        if (finalSegments.length > 0) {
+          finalSegments.forEach(seg => handleFinalText(seg));
+        }
+      };
+      
+      r.onerror = (event) => {
+        log(`识别错误: ${event.error}`);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          isListening = false;
+          setStatus('麦克风权限被拒绝', false);
+          startBtn.disabled = true;
+          stopBtn.disabled = true;
+        }
+      };
+      
+      r.onend = () => {
+        log('语音识别已结束');
+        setStatus('空闲', false);
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        
+        if (isListening) {
+          setTimeout(() => {
+            if (isListening) {
+              recognition = createRecognition();
+              recognition.start();
+            }
+          }, 500);
+        }
+      };
+      
+      return r;
+    }
+    
+    function handleFinalText(text) {
+      if (!text) return;
+      
+      log(`用户提问: ${text}`);
+      addConversationItem('question', text);
+      
+      // 发送到后端
+      askQuestion(text);
+    }
+    
+    async function askQuestion(question) {
+      try {
+        // 先分析当前帧（用于问答，确保有最新的检测结果）
+        await analyzeCurrentFrame();
+        
+        // 发送问题
+        const response = await fetch(`${API_BASE_URL}/qa/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question })
+        });
+        
+        const data = await response.json();
+        
+        if (data.answer) {
+          log(`系统回答: ${data.answer}`);
+          // 只在上下文回复区域显示整合后的回答（根据内置规则逻辑）
+          addConversationItem('answer', data.answer);
+          
+          // 显示检测结果图（在原始检测结果区域，如果有）
+          if (data.detection_image) {
+            displayDetectionResults(data.detection_image, data.ocr_results, data.yolo_results);
+          }
+          
+          // 语音回复
+          if (speakBackCheckbox.checked) {
+            speakText(data.answer);
+          }
+        } else {
+          log(`错误: ${data.error || '未知错误'}`);
+        }
+      } catch (error) {
+        log(`请求错误: ${error.message}`);
+      }
+    }
+    
+    function displayDetectionResults(imageData, ocrResults, yoloResults) {
+      // 显示检测结果图
+      if (imageData) {
+        detectionResultImage.src = 'data:image/jpeg;base64,' + imageData;
+        detectionResultImage.classList.add('active');
+      }
+      
+      // 显示OCR结果
+      if (ocrResults && ocrResults.length > 0) {
+        ocrResultsList.innerHTML = '';
+        ocrResults.forEach((item, index) => {
+          const div = document.createElement('div');
+          div.className = 'ocr-item';
+          div.innerHTML = `<strong>${index + 1}.</strong> ${item.text || ''} <span style="color: #666;">(${item.direction || '未知位置'})</span>`;
+          ocrResultsList.appendChild(div);
+        });
+        ocrResultsBox.style.display = 'block';
+      } else {
+        ocrResultsBox.style.display = 'none';
+      }
+      
+      // 显示YOLO结果
+      if (yoloResults && yoloResults.length > 0) {
+        yoloResultsList.innerHTML = '';
+        yoloResults.forEach((item, index) => {
+          const div = document.createElement('div');
+          div.className = 'yolo-item';
+          div.innerHTML = `<strong>${index + 1}.</strong> ${item.class || ''} <span style="color: #666;">置信度: ${(item.confidence * 100).toFixed(1)}% | ${item.direction || '未知位置'}</span>`;
+          yoloResultsList.appendChild(div);
+        });
+        yoloResultsBox.style.display = 'block';
+      } else {
+        yoloResultsBox.style.display = 'none';
+      }
+    }
+    
+    function addConversationItem(type, text) {
+      const item = document.createElement('div');
+      item.className = `conversation-item ${type}`;
+      item.textContent = text;
+      conversationBox.appendChild(item);
+      conversationBox.scrollTop = conversationBox.scrollHeight;
+    }
+    
+    function startRecognition() {
+      if (!SpeechRecognition || isListening) return;
+      isListening = true;
+      recognition = createRecognition();
+      try {
+        recognition.start();
+      } catch (e) {
+        log(`启动错误: ${e.message}`);
+      }
+    }
+    
+    function stopRecognition() {
+      if (!SpeechRecognition || !isListening) return;
+      isListening = false;
+      if (recognition) {
+        try {
+          recognition.stop();
+        } catch (e) {
+          log(`停止错误: ${e.message}`);
+        }
+      }
+    }
+    
+    startBtn.addEventListener('click', startRecognition);
+    stopBtn.addEventListener('click', stopRecognition);
+    
+    // ========== 语音合成 ==========
+    async function speakText(text) {
+      try {
+        // 标记开始语音播报
+        isSpeaking = true;
+        
+        const speed = parseFloat(voiceSpeedSlider.value);
+        const response = await fetch(`${API_BASE_URL}/voice/tts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, speed })
+        });
+        
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          
+          // 播放结束后恢复语音识别
+          audio.onended = () => {
+            isSpeaking = false;
+            URL.revokeObjectURL(url);
+          };
+          
+          audio.onerror = () => {
+            isSpeaking = false;
+            URL.revokeObjectURL(url);
+          };
+          
+          audio.play();
+        } else {
+          isSpeaking = false;
+        }
+      } catch (error) {
+        log(`TTS错误: ${error.message}`);
+        isSpeaking = false;
+        
+        // 降级到浏览器TTS
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = langSelect.value;
+          
+          utter.onend = () => {
+            isSpeaking = false;
+          };
+          
+          utter.onerror = () => {
+            isSpeaking = false;
+          };
+          
+          window.speechSynthesis.speak(utter);
+          isSpeaking = true;
+        }
+      }
+    }
+    
+    // ========== 图片上传 ==========
+    uploadArea.addEventListener('click', () => imageInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleImageUpload(files[0]);
+      }
+    });
+    
+    imageInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleImageUpload(e.target.files[0]);
+      }
+    });
+    
+    async function handleImageUpload(file) {
+      if (!file.type.startsWith('image/')) {
+        log('错误: 请上传图片文件');
+        return;
+      }
+      
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('conf', confSlider.value);
+      formData.append('iou', iouSlider.value);
+      
+      uploadProgress.style.display = 'block';
+      progressFill.style.width = '0%';
+      
+      try {
+        progressFill.style.width = '50%';
+        
+        const response = await fetch(`${API_BASE_URL}/vision/analyze_image`, {
+          method: 'POST',
+          body: formData
+        });
+        
+        progressFill.style.width = '100%';
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          log('图片分析完成');
+          // 显示检测结果
+          if (data.detection_image) {
+            displayDetectionResults(data.detection_image, data.result.ocr_results, data.result.yolo_results);
+          }
+          setTimeout(() => {
+            uploadProgress.style.display = 'none';
+            progressFill.style.width = '0%';
+          }, 500);
+        } else {
+          log(`分析错误: ${data.error}`);
+        }
+      } catch (error) {
+        log(`上传错误: ${error.message}`);
+        uploadProgress.style.display = 'none';
+      }
+    }
+    
+    // ========== 实时检测 ==========
+    async function startRealtimeDetection() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/realtime/start`, {
+          method: 'POST'
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          realtimeDetectionRunning = true;
+          detectionStatusDot.classList.add('active');
+          detectionStatusText.textContent = '检测运行中';
+          startDetectionBtn.disabled = true;
+          stopDetectionBtn.disabled = false;
+          
+          // 开始定期分析帧并显示结果（只显示在右侧，不触发问答）
+          detectionInterval = setInterval(async () => {
+            await updateRealtimeDetectionResults(); // 实时检测模式，只更新右侧结果
+          }, 1000); // 每1秒分析一次
+          log('实时检测已启动');
+        }
+      } catch (error) {
+        log(`启动检测错误: ${error.message}`);
+      }
+    }
+    
+    async function stopRealtimeDetection() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/realtime/stop`, {
+          method: 'POST'
+        });
+        
+        realtimeDetectionRunning = false;
+        detectionStatusDot.classList.remove('active');
+        detectionStatusText.textContent = '检测已停止';
+        startDetectionBtn.disabled = false;
+        stopDetectionBtn.disabled = true;
+        
+        if (detectionInterval) {
+          clearInterval(detectionInterval);
+          detectionInterval = null;
+        }
+        
+        log('实时检测已停止');
+      } catch (error) {
+        log(`停止检测错误: ${error.message}`);
+      }
+    }
+    
+    // 实时检测更新结果（只更新右侧显示，不触发问答）
+    async function updateRealtimeDetectionResults() {
+      try {
+        const conf = parseFloat(confSlider.value);
+        const iou = parseFloat(iouSlider.value);
+        
+        const response = await fetch(`${API_BASE_URL}/vision/analyze_frame`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            conf: conf,
+            iou: iou
+          })
+        });
+        
+        const data = await response.json();
+        if (data.success && data.detection_image) {
+          // 只显示检测结果在右侧，不触发问答
+          displayDetectionResults(data.detection_image, data.result.ocr_results, data.result.yolo_results);
+        }
+      } catch (error) {
+        log(`实时检测更新错误: ${error.message}`);
+      }
+    }
+    
+    // 分析当前帧（用于问答时）
+    async function analyzeCurrentFrame() {
+      try {
+        const conf = parseFloat(confSlider.value);
+        const iou = parseFloat(iouSlider.value);
+        
+        const response = await fetch(`${API_BASE_URL}/vision/analyze_frame`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            conf: conf,
+            iou: iou
+          })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          return data.result;
+        }
+      } catch (error) {
+        log(`帧分析错误: ${error.message}`);
+      }
+      return null;
+    }
+    
+    startDetectionBtn.addEventListener('click', startRealtimeDetection);
+    stopDetectionBtn.addEventListener('click', stopRealtimeDetection);
+    
+    // ========== 设置 ==========
+    yoloModelSelect.addEventListener('change', async (e) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/settings/yolo_model`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: e.target.value })
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          log(`YOLO模型已切换为: ${e.target.value}`);
+        }
+      } catch (error) {
+        log(`切换模型错误: ${error.message}`);
+      }
+    });
+    
+    // 置信度阈值设置
+    confSlider.addEventListener('input', (e) => {
+      const value = parseFloat(e.target.value);
+      confValue.textContent = value.toFixed(2);
+    });
+    
+    confSlider.addEventListener('change', async (e) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/settings/conf`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ conf: parseFloat(e.target.value) })
+        });
+        const data = await response.json();
+        if (data.success) {
+          log(`置信度阈值已设置为: ${parseFloat(e.target.value).toFixed(2)}`);
+        }
+      } catch (error) {
+        log(`设置置信度错误: ${error.message}`);
+      }
+    });
+    
+    // IOU阈值设置
+    iouSlider.addEventListener('input', (e) => {
+      const value = parseFloat(e.target.value);
+      iouValue.textContent = value.toFixed(2);
+    });
+    
+    iouSlider.addEventListener('change', async (e) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/settings/iou`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ iou: parseFloat(e.target.value) })
+        });
+        const data = await response.json();
+        if (data.success) {
+          log(`IOU阈值已设置为: ${parseFloat(e.target.value).toFixed(2)}`);
+        }
+      } catch (error) {
+        log(`设置IOU错误: ${error.message}`);
+      }
+    });
+    
+    voiceSpeedSlider.addEventListener('input', (e) => {
+      const value = parseFloat(e.target.value);
+      voiceSpeedValue.textContent = `${value.toFixed(1)}x`;
+    });
+    
+    voiceSpeedSlider.addEventListener('change', async (e) => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/settings/voice_speed`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ speed: parseFloat(e.target.value) })
+        });
+      } catch (error) {
+        log(`设置语速错误: ${error.message}`);
+      }
+    });
+    
+    // ========== 网络状态检查 ==========
+    async function checkNetworkStatus() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/health`);
+        const data = await response.json();
+        
+        if (data.status === 'ok') {
+          networkStatusDot.classList.add('active');
+          networkStatusText.textContent = '服务器连接正常';
+        } else {
+          networkStatusDot.classList.remove('active');
+          networkStatusText.textContent = '服务器异常';
+        }
+      } catch (error) {
+        networkStatusDot.classList.remove('active');
+        networkStatusText.textContent = '无法连接服务器';
+      }
+    }
+    
+    // 定期检查网络状态
+    setInterval(checkNetworkStatus, 5000);
+    checkNetworkStatus();
+    
+    // ========== 清空历史 ==========
+    clearBtn.addEventListener('click', async () => {
+      conversationBox.textContent = '';
+      interimBox.textContent = '';
+      
+      try {
+        await fetch(`${API_BASE_URL}/context/clear`, { method: 'POST' });
+        log('历史记录已清空');
+      } catch (error) {
+        log(`清空历史错误: ${error.message}`);
+      }
+    });
+    
+    // ========== 键盘快捷键 ==========
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      
+      if (e.ctrlKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        startRecognition();
+      }
+      if (e.ctrlKey && (e.key === 'x' || e.key === 'X')) {
+        e.preventDefault();
+        stopRecognition();
+      }
+    });
+    
+    log('系统初始化完成');
+  </script>
+</body>
+</html>
+
+

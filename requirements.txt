@@ -1,0 +1,12 @@
+flask==3.0.0
+flask-cors==4.0.0
+opencv-python==4.8.1.78
+ultralytics==8.1.0
+baidu-aip==4.16.10
+numpy==1.24.3
+edge-tts==6.1.9
+openai-whisper==20231117
+torch>=2.0.0
+torchaudio>=2.0.0
+
+
